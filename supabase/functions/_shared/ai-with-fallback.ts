@@ -161,8 +161,22 @@ async function callAnthropicApi(apiKey: string, model: string, messages: Array<{
   }
 
   const data = await response.json();
+  // Join every text block: the first block may be non-text (e.g. thinking).
+  const text = Array.isArray(data.content)
+    ? data.content
+        .filter((b: any) => b?.type === "text" && typeof b.text === "string")
+        .map((b: any) => b.text)
+        .join("")
+    : "";
+  if (!text) {
+    console.warn(
+      `Anthropic returned no text. stop_reason=${data.stop_reason}; block types=${
+        Array.isArray(data.content) ? data.content.map((b: any) => b?.type).join(",") : "none"
+      }`,
+    );
+  }
   return {
-    content: data.content?.[0]?.text || "",
+    content: text,
     tokens_input: data.usage?.input_tokens ?? 0,
     tokens_output: data.usage?.output_tokens ?? 0,
   };
