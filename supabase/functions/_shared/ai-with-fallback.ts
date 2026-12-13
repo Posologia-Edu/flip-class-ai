@@ -70,7 +70,7 @@ const PROVIDER_CONFIG: Record<string, {
   },
   anthropic: {
     baseUrl: "https://api.anthropic.com/v1/messages",
-    defaultModel: "claude-sonnet-4-20250514",
+    defaultModel: "claude-sonnet-5-5",
     format: "anthropic",
     envKey: "AI_KEY_ANTHROPIC",
     supportsOpenAiContentArray: false,
@@ -139,7 +139,7 @@ async function callAnthropicApi(apiKey: string, model: string, messages: Array<{
 
   const body: any = {
     model,
-    max_tokens: 4096,
+    max_tokens: 8192,
     messages: nonSystemMsgs,
   };
   if (systemMsg) body.system = systemMsg.content;
@@ -209,8 +209,10 @@ export async function callAiWithFallbackDetailed(options: AiCallOptions): Promis
     if (apiKey) customKeys[providerId] = apiKey;
   }
 
-  // Try custom providers first
-  const providerOrder = ["google", "groq", "openai", "openrouter", "anthropic"];
+  // Try custom providers first: Anthropic is primary, Google is the secondary.
+  // Anthropic is skipped automatically for requests it can't handle (e.g. structured
+  // image/file content arrays), which then fall through to Google.
+  const providerOrder = ["anthropic", "google", "groq", "openai", "openrouter"];
   const availableProviders = providerOrder.filter((p) => customKeys[p]);
 
   for (const providerId of availableProviders) {
